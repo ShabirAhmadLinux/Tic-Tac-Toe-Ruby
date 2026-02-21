@@ -1,47 +1,26 @@
 require 'pry-byebug'
 class TicTacToe
-  def play_game
+
+  def initialize(trn = 'X', cnt = 0)
     @board = Array.new(3) { Array.new(3) { ' ' } }
-    @count = 0
-    @turn = 'X'
-    puts "First Player Starts with 'X' next with 'O'"
+    @count = cnt
+    @turn = trn
+  end
+
+  def play_game
+    board_setup
     intro_board
-    ask_move
-    until win? || tie?
-      @turn = (@turn == 'X' ? 'O' : 'X')
-      ask_move
-    end
-
-    if win?
-      puts "Winner is #{turn}"
-      print 'Want to Play Again?(Yes/No): '
-      play_game if gets.chomp.downcase.eql?('yes')
-      return
-    end
-
-    if tie?
-      puts 'Game Tied'
-      print 'Want to Play Again?(Yes/No): '
-      play_game if gets.chomp.downcase.eql?('yes')
-    end
-
+    play_turn until win? || tie?
+    game_over
   end
 
-  private
-
-  attr_accessor :board, :turn, :count
-
-  def make_move(row, column)
-    if @board[row - 1][column - 1].eql?(' ')
-      @board[row - 1][column - 1] = turn
-      @count = count + 1
-      display_board
-    else
-      puts "That's occupied try other position"
-      ask_move
-    end
+  
+  def make_move(row_index, column_index)
+    @count = count + 1
+    @board[row_index][column_index] = turn
+    display_board
   end
-
+  
   def win?
     row1 = (board[0][0] == board[0][1]) && (board[0][0] == board[0][2]) && !board[0][0].eql?(' ')
     row2 = (board[1][0] == board[1][1]) && (board[1][0] == board[1][2]) && !board[1][0].eql?(' ')
@@ -65,29 +44,29 @@ class TicTacToe
     count == 9
   end
 
-  def display_board
-    board.each { |row| puts row.join(' ') }
-    'move made'
-  end
-
   def ask_move
-    puts "#{turn}'s turn"
-    print 'Enter Row: '
-    row = gets.chomp.to_i
-    print 'Enter Column: '
-    column = gets.chomp.to_i
-    valid_values = ([1, 2, 3].include? row) && ([1, 2, 3].include? column)
+    loop do
+      puts "#{turn}'s turn"
+      print 'Enter Row: '
+      row = gets.chomp.to_i - 1
+      print 'Enter Column: '
+      column = gets.chomp.to_i - 1
+      return make_move(row, column) if valid_move(row, column)
 
-    begin
-      raise StandardError unless valid_values
-
-      make_move(row, column)
-    rescue StandardError
-      puts 'Should use valid row,column numbers'
-      puts 'Try Again'
-      ask_move
+      puts "Oops maybe the cell's occupied or you entered invalid values try again"
     end
   end
+  
+  private
+
+  attr_accessor :board, :turn, :count
+
+
+  def display_board
+    board.each { |row| puts row.join(' ') }
+    puts 'move made'
+  end
+
 
   def intro_board
     puts '<row,column> for each position in board'
@@ -95,4 +74,31 @@ class TicTacToe
     puts '<2,1> <2,2> <2,3>'
     puts '<3,1> <3,2> <3,3>'
   end
+
+  def board_setup
+    @board = Array.new(3) { Array.new(3) { ' ' } }
+    @count = 0
+    @turn = 'X'
+    puts "First Player Starts with 'X' next with 'O'"
+  end
+
+  def play_turn
+    @turn = (@turn == 'X' ? 'O' : 'X')
+    ask_move
+  end
+
+  def game_over
+    if win?
+      puts "Winner is #{turn}"
+    else
+      puts 'Game Tied'
+    end
+  end
+
+  def valid_move(row,column)
+    in_range = ([0, 1, 2].include? row ) && ([0, 1, 2].include? column)
+    not_occupied = board[row][column].eql? ' ' if in_range
+    true if not_occupied && in_range
+  end
+
 end
